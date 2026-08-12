@@ -1,0 +1,15 @@
+name: gmail-inbox
+version: 1.0.0
+description: "Categorize, triage, and manage your Gmail inbox: auto-label by sender, unsubscribe from newsletters, and switch between multiple Google accounts. Chat tools, slash commands, and a CLI."
+author: "Hermes user"
+provides_tools:
+  - gmail_status
+  - gmail_categorize
+  - gmail_unsubscribe
+  - gmail_accounts
+  - gmail_labels
+  - gmail_label
+  - gmail_catchup
+provides_hooks:
+  - on_session_start
+requires_env: []

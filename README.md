@@ -1,3 +1,44 @@
+# Hermes Gmail Inbox Plugin
+
+Categorize, triage, and manage your **Gmail inbox** from [Hermes Agent](https://github.com/e8kor/hermes-agent)
+— auto-label by sender, unsubscribe from newsletters, multi-account, and a catch-up reader.
+Uses your existing Google OAuth (the `google-workspace` shared token).
+
+- **Categorize** — apply labels based on sender rules (additive only, never destructive).
+- **Unsubscribe** — one-click / mailto via the `List-Unsubscribe` header.
+- **Multi-account** — connect several Google accounts and switch at runtime.
+
+## Install (community)
+
+Requires [Hermes Agent](https://github.com/e8kor/hermes-agent), Python 3.9+, and a Google OAuth
+token with Gmail scopes (the shared `google_token.json` from the google-workspace setup).
+
+```bash
+git clone https://github.com/e8kor/hermes-gmail-inbox-plugin.git
+cd hermes-gmail-inbox-plugin
+./install.sh                      # copies plugin + installs deps (google-api-python-client)
+hermes plugins enable gmail-inbox # takes effect next session
+hermes gmail-inbox auth           # register your primary account
+```
+
+## Package layout
+
+```
+hermes-gmail-inbox-plugin/
+├── install.sh        # one-shot installer
+├── requirements.txt  # pip deps
+├── plugin/           # the plugin source (→ ~/.hermes/plugins/gmail-inbox)
+├── scripts/          # cron helper (gmail_collect.py)
+├── skills/           # bundled SKILL.md guidance
+└── LICENSE           # MIT
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
 # gmail-inbox plugin
 
 Categorize, triage, and manage your Gmail inbox from Hermes.
