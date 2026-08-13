@@ -107,3 +107,7 @@ via the plugin settings store (`~/.hermes/gmail-inbox/store.json` →
 
 - `~/.hermes/gmail-inbox/store.json` — accounts, active account, settings
 - `~/.hermes/gmail-inbox/tokens.json` — per-account OAuth tokens (0600)
+
+## Table output
+
+List and detail commands render as aligned monospace tables in the terminal, not raw JSON.

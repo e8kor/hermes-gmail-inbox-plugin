@@ -8,7 +8,81 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from . import ai, api, tools
+from . import ai, api, tables, tools
+
+
+def _as_dict(json_str: str) -> dict:
+    try:
+        return json.loads(json_str)
+    except Exception:
+        return {}
+
+
+def _render_status(status_json: str) -> str:
+    data = _as_dict(status_json)
+    accs = data.get("accounts") or []
+    if not accs:
+        return "No accounts connected."
+    rows = [{
+        "id": a.get("id", ""),
+        "name": a.get("name", ""),
+        "email": a.get("email", ""),
+        "primary": a.get("is_primary", False),
+        "active": a.get("active", False),
+    } for a in accs]
+    return tables.render(rows, columns=[
+        ("ID", "id"), ("Name", "name"), ("Email", "email"),
+        ("Primary", "primary"), ("Active", "active"),
+    ])
+
+
+def _render_labels(labels_json: str) -> str:
+    data = _as_dict(labels_json)
+    labels = data.get("labels") or []
+    if not labels:
+        return "No labels."
+    rows = [{
+        "id": l.get("id", ""),
+        "name": l.get("name", ""),
+        "type": l.get("type", ""),
+        "messages": l.get("messages", 0),
+    } for l in labels]
+    return tables.render(rows, columns=[
+        ("ID", "id"), ("Name", "name"), ("Type", "type"), ("Messages", "messages"),
+    ])
+
+
+def _render_catchup(catchup_json: str) -> str:
+    data = _as_dict(catchup_json)
+    msgs = data.get("messages") or []
+    out = [f"Account: {data.get('account', '')}  Since: {data.get('since_used', '')}  "
+           f"Count: {data.get('count', 0)}  Marked read: {'yes' if data.get('marked_read') else 'no'}"]
+    if data.get("dry_run"):
+        out.append("(dry run — nothing marked read)")
+    if msgs:
+        out.append("")
+        out.append(tables.render([{
+            "from": m.get("from", ""), "subject": m.get("subject", "")[:40],
+            "date": m.get("date", ""),
+        } for m in msgs], columns=[
+            ("From", "from"), ("Subject", "subject"), ("Date", "date"),
+        ]))
+    return "\n".join(out)
+
+
+def _render_categorize(cat_json: str) -> str:
+    data = _as_dict(cat_json)
+    out = [f"Categorized {data.get('labeled', 0)} of {data.get('scanned', 0)} messages "
+           f"(uncategorized: {data.get('uncategorized', 0)})"]
+    if data.get("dry_run"):
+        out.append("(dry run — no labels applied)")
+    by_label = data.get("by_label") or {}
+    if by_label:
+        out.append("")
+        out.append(tables.render([{"label": k, "count": v} for k, v in sorted(by_label.items(), key=lambda x: -x[1])],
+                                 columns=[("Label", "label"), ("Count", "count")]))
+    return "\n".join(out)
+
 
 
 _HELP = """\
@@ -45,7 +119,7 @@ def _handle(raw_args: str, ctx=None) -> Optional[str]:
     sub = argv[0]
 
     if sub == "status":
-        return tools.gmail_status({})
+        return _render_status(tools.gmail_status({}))
 
     if sub == "accounts":
         if len(argv) > 1 and argv[1] == "switch":
@@ -56,14 +130,14 @@ def _handle(raw_args: str, ctx=None) -> Optional[str]:
             if len(argv) < 3:
                 return "Usage: /gmail accounts remove <id>"
             return tools.gmail_accounts({"action": "remove", "account": argv[2]})
-        return tools.gmail_accounts({"action": "list"})
+        return _render_status(tools.gmail_accounts({"action": "list"}))
 
     if sub == "labels":
         account = ""
         for i in range(1, len(argv)):
             if argv[i] == "--account" and i + 1 < len(argv):
                 account = argv[i + 1]
-        return tools.gmail_labels({"account": account})
+        return _render_labels(tools.gmail_labels({"account": account}))
 
     if sub == "categorize":
         # /gmail categorize [query] [--max N] [--dry-run] [--account <a>]
@@ -81,10 +155,10 @@ def _handle(raw_args: str, ctx=None) -> Optional[str]:
                 account = argv[i + 1]; i += 2
             else:
                 query = " ".join(argv[i:]); break
-        return tools.gmail_categorize({
+        return _render_categorize(tools.gmail_categorize({
             "query": query, "max_results": max_results,
             "dry_run": dry, "account": account,
-        })
+        }))
 
     if sub == "categorize-ai":
         # /gmail categorize-ai [query] [--max N] [--account <a>]
@@ -159,10 +233,10 @@ def _handle(raw_args: str, ctx=None) -> Optional[str]:
                 account = argv[i + 1]; i += 2
             else:
                 i += 1
-        return tools.gmail_catchup({
+        return _render_catchup(tools.gmail_catchup({
             "since": since, "max_results": max_results,
             "dry_run": dry, "account": account,
-        })
+        }))
 
     if sub == "unsubscribe":
         # /gmail unsubscribe <msg_id> [--confirm] [--method ...] [--account <a>]
